@@ -6,7 +6,7 @@
 
 ## Browser dashboard
 
-Run `npm ci` and `npm run dev` at the repository root using Node 22.12+ or Node 24. For Vercel import ohi07/DataLens on main, leave the root at ./ and use the included vercel.json. Build with `npm run build` and serve dist. No API keys, database, or upload endpoints are needed.
+Run `npm ci` and `npm run dev` at the repository root using Node 22.12+ or Node 24. The production site is connected to `ohi07/DataLens` on Vercel. Pushes to `main` trigger a production build. For your own deployment, import your fork with the repository root set to `./` and keep the included `vercel.json`. Build with `npm run build` and serve dist. No API keys, database, or upload endpoints are needed.
 
 - **0.8** Choose a worksheet in an XLSX workbook, inspect numeric histograms and a Pearson correlation heatmap, then select **Print / Save PDF** and choose Save as PDF. Reports reflect the current filters and exclude raw preview rows. Heatmaps use the first eight numeric columns and first 5,000 filtered rows. Blank cells and constant fields may leave a correlation undefined.
 - **0.4** Light and dark themes, search, exact column matching, incomplete row filtering, duplicate removal, and CSV export. Export adds a protective apostrophe to formula-like fields, including negative numbers.
