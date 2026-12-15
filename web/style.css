@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+body{--bg:#f3f6f6;--paper:white;--line:#dce5e5;--ink:#152e36;--accent:#08796f;--sub:#516870;margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.dark{color-scheme:dark;--bg:#0c171d;--ink:#e5f3f4;--paper:#15252d;--line:#32454d;--accent:#54d5bd;--sub:#b0c6cb}
+main,header{max-width:1200px;margin:auto;padding:24px 4%}
+header,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--line)}
+header b{font-size:23px;letter-spacing:-1px}
+header span,a,small{color:var(--accent)}
+small{letter-spacing:2px;font-weight:700}
+h1{font-size:clamp(25px,4vw,38px);margin:6px 0;letter-spacing:-1px;overflow-wrap:anywhere}
+h2{font-size:18px;margin:0 auto 0 0}
+input,button,select,.primary{font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:inherit;max-width:100%;accent-color:var(--accent)}
+button,select,.primary{cursor:pointer}
+.primary,button:hover{color:var(--paper);background:var(--accent);display:inline-block}
+#metrics,.grid{display:grid;gap:16px;grid-template-columns:repeat(4,1fr)}
+.grid{grid-template-columns:1.4fr 1fr}
+article{min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:20px;margin:8px 0}
+strong{display:block;font-size:29px}
+#metrics article:first-child{background:#075e58;color:white}
+p,footer{color:var(--sub);overflow-wrap:anywhere}
+#error{color:#d85936}
+#bars div{display:grid;grid-template-columns:28% 1fr auto;align-items:center;gap:12px;margin:10px 0}
+#bars span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+progress,canvas{width:100%;accent-color:var(--accent)}
+.scroll{overflow:auto;max-height:400px;margin-top:16px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bg)}
+footer{padding:24px 0}
+@media(max-width:740px){.grid{display:block}#metrics{grid-template-columns:1fr 1fr;gap:6px}article{padding:12px}header b{font-size:19px}header{gap:4px}.row label{max-width:100%}}

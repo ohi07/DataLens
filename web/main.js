@@ -1,0 +1,168 @@
+import Papa from 'papaparse'
+import demo from '../demo.csv?raw'
+import {parse,valid,profile,fit,cluster} from './stats.js'
+
+const $=id=>document.getElementById(id)
+const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:3}):'—'
+function el(tag,value) {
+  const node=document.createElement(tag)
+  node.textContent=value
+  return node
+}
+function table(id,header,rows) {
+  $(id).replaceChildren()
+  for(const [i,row] of [header,...rows].entries()) {
+    const tr=el('tr','')
+    for(const item of row) tr.append(el(i?'td':'th',item))
+    $(id).append(tr)
+  }
+}
+let names,data,rows,stats
+function options(id,indices) {
+  $(id).replaceChildren(...indices.map(i=>new Option(names[i],i)))
+}
+function clear() {
+  $('search').value=$('match').value=''
+  $('complete').checked=$('unique').checked=false
+}
+function load(text,title) {
+  const parsed=parse(text)
+  names=parsed.names
+  data=parsed.data
+  $('title').textContent=title
+  $('error').textContent=''
+  clear()
+  const all=names.map((_,i)=>i)
+  const nums=all.filter(i=>profile(data,i).avg!==undefined)
+  for(const id of ['column','field']) options(id,all)
+  for(const id of ['x','y']) options(id,nums)
+  if(nums.length>1) $('y').selectedIndex=1
+  render()
+}
+function render() {
+  const query=$('search').value.toLowerCase(), match=$('match').value
+  const seen=new Set()
+  let duplicates=0
+  rows=data.filter(r=>{
+    if(match && r[$('column').value]!==match) return false
+    if(query && !r.some(v=>v.toLowerCase().includes(query))) return false
+    if($('complete').checked && r.some(v=>!v.trim())) return false
+    const key=JSON.stringify(r)
+    if(seen.has(key)) {
+      if($('unique').checked) return false
+      duplicates++
+    }
+    seen.add(key)
+    return true
+  })
+  stats=names.map((_,i)=>profile(rows,i))
+  const missing=stats.reduce((n,s)=>n+s.missing,0)
+  $('metrics').replaceChildren()
+  for(const [label,n] of [['Visible rows',rows.length],['Columns',names.length],['Empty cells',missing],['Repeated rows',duplicates]]) {
+    const card=el('article',label)
+    card.append(el('strong',fmt(n)))
+    $('metrics').append(card)
+  }
+  $('results').hidden=!rows.length
+  $('clear').textContent=rows.length?'Clear':'No rows · clear filters'
+  if(!rows.length) return
+  const worst=stats.reduce((a,b)=>a.missing>=b.missing?a:b)
+  const flags=stats.reduce((n,s)=>n+(s.flags||0),0)
+  $('findings').replaceChildren(...[
+    missing?names[stats.indexOf(worst)]+' has the most gaps ('+fmt(100*worst.missing/rows.length)+'%).':'Every visible cell is filled.',
+    fmt(duplicates)+' repeated copies among '+fmt(rows.length)+' visible rows.',
+    fmt(flags)+' numeric values fall outside the 1.5 × IQR fences.',
+    fmt(stats.filter(s=>s.distinct===1).length)+' columns have one distinct nonblank value.'
+  ].map(v=>el('p',v)))
+  table('profile',['Column','Distinct','Missing','Minimum','Median','Mean','Maximum','IQR flags'],
+    stats.map((s,i)=>[names[i],...[s.distinct,s.missing,s.min,s.median,s.avg,s.max,s.flags].map(fmt)]))
+  table('rows',names,rows.slice(0,100))
+  distribution()
+  model()
+}
+function distribution() {
+  const counts=new Map()
+  for(const r of rows) {
+    const v=r[$('field').value]
+    if(v.trim()) counts.set(v,(counts.get(v)||0)+1)
+  }
+  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,8)
+  $('bars').replaceChildren(el('p',top.length?'Most frequent values · count':'No populated values'))
+  for(const [label,n] of top) {
+    const line=el('div',''), bar=el('progress','')
+    bar.max=top[0][1]
+    bar.value=n
+    line.append(el('span',label),bar,el('b',fmt(n)))
+    $('bars').append(line)
+  }
+}
+function model() {
+  const x=$('x').value,y=$('y').value,k=+$('k').value
+  const canvas=$('plot')
+  canvas.hidden=true
+  const pairs=rows.filter(r=>x!==y && valid(r[x]) && valid(r[y])).slice(0,5000).map(r=>[+r[x],+r[y]])
+  const fitLine=fit(pairs)
+  if(!fitLine) {
+    $('model').textContent='Choose two different, varying numeric columns with at least three complete pairs.'
+    return
+  }
+  const {slope,intercept,r}=fitLine
+  const labels=cluster(pairs,k)
+  const sizes=labels?Array.from({length:k},(_,i)=>labels.filter(l=>l===i).length).join(' / '):'too few distinct pairs'
+  $('model').textContent='Y = '+fmt(slope)+' × X '+(intercept<0?'− ':'+ ')+fmt(Math.abs(intercept))+
+    ' · Pearson r = '+fmt(r)+' · In-sample R² = '+fmt(r*r)+' · Cluster sizes: '+sizes+
+    ' · '+fmt(pairs.length)+' complete pairs (first 5,000 max)'
+  canvas.hidden=false
+  const ctx=canvas.getContext('2d')
+  const xs=pairs.map(p=>p[0]),ys=pairs.map(p=>p[1])
+  const a=Math.min(...xs), b=Math.max(...xs), c=Math.min(...ys), d=Math.max(...ys)
+  const X=v=>90+740*(v-a)/(b-a), Y=v=>216-188*(v-c)/(d-c)
+  ctx.clearRect(0,0,900,260)
+  ctx.fillStyle=ctx.strokeStyle=getComputedStyle(document.body).color
+  ctx.font='15px sans-serif'
+  ctx.fillText(fmt(c),4,216)
+  ctx.fillText(fmt(d),4,30)
+  ctx.fillText(fmt(a),76,244)
+  ctx.fillText(fmt(b),820,244)
+  ctx.beginPath()
+  ctx.moveTo(X(a),Y(slope*a+intercept))
+  ctx.lineTo(X(b),Y(slope*b+intercept))
+  ctx.stroke()
+  pairs.forEach(([u,v],i)=>{
+    ctx.fillStyle=['#0da490','#ec8851','#8674ef','#d45791'][labels?.[i]??0]
+    ctx.beginPath()
+    ctx.arc(X(u),Y(v),5,0,2*Math.PI)
+    ctx.fill()
+  })
+}
+$('file').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file) return
+  try {
+    if(file.size>20*1024**2) throw Error('Choose a CSV up to 20 MB.')
+    load(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()),file.name)
+  } catch(err) { $('error').textContent='File not loaded. '+err.message }
+  e.target.value=''
+}
+$('reset').onclick=()=>load(demo,'Retail sales · Bangladesh')
+$('clear').onclick=()=>{clear();render()}
+$('theme').onclick=()=>{
+  $('theme').textContent=document.body.classList.toggle('dark')?'Light mode':'Dark mode'
+  model()
+}
+$('export').onclick=()=>{
+  const link=document.createElement('a')
+  const csv=Papa.unparse([names,...rows],{escapeFormulae:true})
+  link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv'}))
+  link.download='datalens-filtered.csv'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$('field').onchange=distribution
+for(const id of ['x','y','k']) $(id).onchange=model
+let timer
+for(const id of ['search','match','column','complete','unique']) $(id).oninput=()=>{
+  clearTimeout(timer)
+  timer=setTimeout(render,180)
+}
+$('reset').click()

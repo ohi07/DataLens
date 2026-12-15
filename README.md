@@ -1,4 +1,19 @@
-# DataLens v0.3
+# DataLens v0.7
+
+[Deploy the browser app on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fohi07%2FDataLens)
+
+## Browser dashboard
+
+Run `npm ci` and `npm run dev` at the repository root using Node 22.12+ or Node 24. For Vercel import ohi07/DataLens on main, leave the root at ./ and use the included vercel.json. Build with `npm run build` and serve dist. No API keys, database, or upload endpoints are needed.
+
+- **0.4** Light and dark themes, search, exact column matching, incomplete row filtering, duplicate removal, and CSV export. Export adds a protective apostrophe to formula-like fields, including negative numbers.
+- **0.5** Frequency bars, missingness, quartiles, means, medians, and IQR warnings for filtered rows.
+- **0.6** Ordinary least squares with one predictor, Pearson correlation and standardized k-means with 2–4 clusters. Uses the first 5,000 complete numeric pairs after filtering. Cluster counts follow teal, orange, purple and pink. R² describes the displayed sample only. Results are exploratory and sensitive to row ordering and outliers.
+- **0.7** Static Vite build with Papa Parse and Canvas. The browser reads UTF-8 CSVs locally. Reloading clears your session. Comma, tab, pipe and semicolon delimiters are detected automatically. Use unique headers. Limits are 20 MiB, 200 columns and one million cells. Parsing runs on the main thread and large files may briefly freeze the tab. Use the Python app for Excel, median imputation, custom Plotly charts and PDF reports.
+
+Run `npm test` for data tests. For optional end-to-end tests run `npm run build`, `python -m pip install playwright`, `python -m playwright install chromium`, then `python smoke.py`.
+
+## Python edition
 
 Explore a CSV or Excel workbook in your browser with Streamlit, Pandas and Plotly. Start with the included fictional sales data, then upload your own file. Only upload data you trust to a hosted instance.
 
@@ -48,6 +63,6 @@ Upload XLSX workbooks and select a worksheet (50 MB expanded archive limit). Cle
 
 IQR flags highlight numeric values below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR. Inspect flagged rows before deciding whether they are errors. Flags never remove data.
 
-## Hosting
+## Streamlit hosting
 
-For Streamlit Community Cloud, select ohi07/DataLens, branch main, entry point app.py and Python 3.11. Check the sample metrics and try a small test workbook before sharing. Uploaded data is processed on the host. Keep confidential datasets on a local installation. This repository runs a Streamlit server and has no Vercel adapter.
+For Streamlit Community Cloud, select ohi07/DataLens, branch main, entry point app.py and Python 3.11. Check the sample metrics and try a small test workbook before sharing. Uploaded data is processed on the host. Keep confidential datasets on a local installation. The Streamlit server runs separately from the static Vercel app.

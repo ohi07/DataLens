@@ -1,0 +1,1 @@
+{"name":"datalens","private":true,"type":"module","scripts":{"build":"vite build web --outDir ../dist --emptyOutDir","dev":"vite web","test":"node --test web/*.test.js"},"dependencies":{"papaparse":"^5.5.3","vite":"^7.3.8"}}
