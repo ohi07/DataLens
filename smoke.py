@@ -20,6 +20,8 @@ with sync_playwright() as pw:
         page.wait_for_selector("#plot")
         assert page.eval_on_selector("body", "e=>e.scrollWidth<=innerWidth")
         page.on("request", lambda req: requests.append(req.url))
+        assert "1 repeated copy" in page.inner_text("#findings")
+        assert "1 numeric value falls" in page.inner_text("#findings")
         page.check("#unique")
         page.wait_for_selector("#metrics strong:text-is('9')")
         page.click("#theme")

@@ -72,9 +72,9 @@ function render() {
   const flags=stats.reduce((n,s)=>n+(s.flags||0),0)
   $('findings').replaceChildren(...[
     missing?names[stats.indexOf(worst)]+' has the most gaps ('+fmt(100*worst.missing/rows.length)+'%).':'Every visible cell is filled.',
-    fmt(duplicates)+' repeated copies among '+fmt(rows.length)+' visible rows.',
-    fmt(flags)+' numeric values fall outside the 1.5 × IQR fences.',
-    fmt(stats.filter(s=>s.distinct===1).length)+' columns have one distinct nonblank value.'
+    fmt(duplicates)+(duplicates===1?' repeated copy':' repeated copies')+' among '+fmt(rows.length)+(rows.length===1?' visible row.':' visible rows.'),
+    fmt(flags)+(flags===1?' numeric value falls':' numeric values fall')+' outside the 1.5 × IQR fences.',
+    'Columns with one distinct nonblank value: '+fmt(stats.filter(s=>s.distinct===1).length)+'.'
   ].map(v=>el('p',v)))
   table('profile',['Column','Distinct','Missing','Minimum','Median','Mean','Maximum','IQR flags'],
     stats.map((s,i)=>[names[i],...[s.distinct,s.missing,s.min,s.median,s.avg,s.max,s.flags].map(fmt)]))

@@ -1,43 +1,84 @@
-# DataLens v0.8
+# DataLens
 
-**[Open DataLens live](https://datalens-opal.vercel.app)** · Explore CSV and Excel files directly in your browser.
+[![Version 0.8](https://img.shields.io/badge/version-0.8-08796f)](CHANGELOG.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-264653)](LICENSE)
 
-[Deploy the browser app on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fohi07%2FDataLens)
+Explore CSV and Excel files in your browser. Find missing values, check for duplicates, and see how the numbers change when you filter the data. Your spreadsheet stays on your device in the browser edition.
 
-## Browser dashboard
+**[Open the live demo](https://datalens-opal.vercel.app)** · [Sample CSV](demo.csv) · [Local setup](#getting-started) · [Analysis guide](docs/analysis.md)
 
-Run `npm ci` and `npm run dev` at the repository root using Node 22.12+ or Node 24. The production site is connected to `ohi07/DataLens` on Vercel. Pushes to `main` trigger a production build. For your own deployment, import your fork with the repository root set to `./` and keep the included `vercel.json`. Build with `npm run build` and serve dist. No API keys, database, or upload endpoints are needed.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img src="docs/dashboard-light.png" alt="DataLens showing 10 retail sales records from Bangladesh, with one missing sales value and one duplicate row.">
+</picture>
 
-- **0.8** Choose a worksheet in an XLSX workbook, inspect numeric histograms and a Pearson correlation heatmap, then select **Print / Save PDF** and choose Save as PDF. Reports reflect the current filters and exclude raw preview rows. Heatmaps use the first eight numeric columns and first 5,000 filtered rows. Blank cells and constant fields may leave a correlation undefined.
-- **0.4** Light and dark themes, search, exact column matching, incomplete row filtering, duplicate removal, and CSV export. Export adds a protective apostrophe to formula-like fields, including negative numbers.
-- **0.5** Frequency bars, missingness, quartiles, means, medians, and IQR warnings for filtered rows.
-- **0.6** Ordinary least squares with one predictor, Pearson correlation and standardized k-means with 2–4 clusters. Uses the first 5,000 complete numeric pairs after filtering. Cluster counts follow teal, orange, purple and pink. R² describes the displayed sample only. Results are exploratory and sensitive to row ordering and outliers.
-- **0.7** Static Vite build with Papa Parse and Canvas. The browser reads UTF-8 CSVs locally. Reloading clears your session. Comma, tab, pipe and semicolon delimiters are detected automatically. Use unique headers. Limits are 20 MiB, 200 columns and one million cells. Parsing runs on the main thread and large files may briefly freeze the tab. Use trusted XLSX files only. Compressed workbooks may expand significantly in memory. Formula values depend on cached results. Use the Python app for median imputation, custom Plotly charts and direct PDF downloads.
+## Try it in a minute
 
-For a portable single-file build run `npm run standalone` and open `dist/index.html`. Use the default build for Git deployments.
+The demo opens with [fictional retail sales from Bangladesh](demo.csv). No account or upload is needed.
 
-Run `npm test` for data tests. For optional end-to-end tests run `npm run build`, `python -m pip install playwright openpyxl`, `python -m playwright install chromium`, then `python smoke.py`.
+1. Select **Remove duplicates**. The row count drops from 10 to 9.
+2. Select **Hide incomplete**. Eight rows remain, all with recorded sales.
+3. Choose **Units** under **Distribution** to see a histogram. Select **Clear** to bring back all 10 rows.
+4. Use **Export filtered CSV** to save the visible dataset or **Print / Save PDF** to share a summary without the row preview.
 
-## Python edition
+## What can you learn from a spreadsheet?
 
-Explore a CSV or Excel workbook in your browser with Streamlit, Pandas and Plotly. Start with the included fictional sales data, then upload your own file. Only upload data you trust to a hosted instance.
+| Question | Where to look |
+| --- | --- |
+| Which column has the most gaps? | **Findings** highlights the largest missing share. **Column report** shows counts for every field. |
+| How often does each value occur? | **Distribution** shows category counts or a numeric histogram. |
+| Which values deserve a closer look? | **IQR flags** counts unusually high or low values without removing them. |
+| Which measures move together? | **Correlation heatmap** compares numeric fields. **Relationships** plots a pair with a fitted line and color-coded clusters. |
 
-## Windows PowerShell
+![Units sold against sales in BDT, with a fitted line and two clusters for the nine complete pairs](docs/relationships.png)
 
-From the extracted DataLens folder, run these once with Python 3.11 installed.
+The demo has ten sales records, but only nine have both units and sales recorded. The chart uses those nine pairs. The [analysis guide](docs/analysis.md) explains sampling, outliers, correlation and export limits.
+
+## Choose an edition
+
+| | Browser dashboard | Python dashboard |
+| --- | --- | --- |
+| Best for | Quick checks, filtering and exploring relationships | Filling numeric gaps and building custom charts |
+| Processing | In the browser tab | On the machine running Streamlit |
+| Visuals | Histograms, heatmap, regression and k-means | Plotly scatter, line, grouped means and heatmap |
+| Exports | Filtered CSV and print-to-PDF | Data CSV, column report CSV and PDF summary |
+| Built with | JavaScript, Vite, Papa Parse, read-excel-file, Canvas | Python, Pandas, Streamlit, Plotly, openpyxl, ReportLab |
+
+Both editions read CSV and XLSX. The browser edition accepts UTF-8 data up to 20 MiB, 200 columns and one million data cells. For private files, use the browser edition or run Streamlit locally. A hosted Streamlit server receives uploaded files.
+
+## Getting started
+
+Clone the repository once, then choose either edition. Run the commands from the project root.
+
+```sh
+git clone https://github.com/ohi07/DataLens.git
+cd DataLens
+```
+
+### Browser dashboard
+
+Use Node.js 22.12+ or 24. Open the local URL printed by Vite.
+
+```sh
+npm ci
+npm run dev
+```
+
+For an offline copy, run `npm run standalone` and open `dist/index.html`. This build bundles the scripts and styles into one file.
+
+### Python dashboard
+
+Use Python 3.11. Run the first two commands once. On later visits, run only the final command.
+
+**Windows PowerShell**
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Launch from the same folder each time.
-
-```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-## Linux and macOS
+**Linux and macOS**
 
 ```bash
 python3 -m venv .venv
@@ -45,29 +86,22 @@ python3 -m venv .venv
 .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Run `python -m unittest -v` using the virtual environment's Python to test parsing and dashboard interactions.
+## Self-hosting
 
-## Reading the dashboard
+[Deploy your own copy on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fohi07%2FDataLens)
 
-The demo has 10 rows, four columns, one empty sales cell and one repeated row. Choose Units for a histogram. Open Rows and select Repeated copies to inspect the second occurrence. The column report exports summary statistics as a CSV. The 50% column is the median.
+For an existing fork, import the repository root, keep [vercel.json](vercel.json), and use `npm run build` with output directory `dist`. The static site needs no API keys or database. Pushes to `main` on this repository trigger production builds for the live demo.
 
-- Use a header row and a file up to 20 MB. Processing runs in memory on the Streamlit server. Run locally for private data.
-- Empty fields count as missing. Literal NA remains text. Pandas infers numbers, so identifiers with leading zeros can change. Duplicate counts compare parsed values and exclude the first occurrence.
-- Charts omit missing values. Category charts show up to 15 values. Correlation uses up to 12 numeric columns and does not establish causation.
-- The report includes source column names. Import untrusted reports as text in spreadsheet tools to avoid evaluating formulas.
+For Streamlit Community Cloud, select your repository, branch and [app.py](app.py) as the entry point. Use Python 3.11 and test with the demo before sharing.
 
-## What's new
+## Roadmap
 
-### v0.3
+Proposed improvements for future releases include background parsing for larger files, a keyboard-accessible chart inspector and saved filter presets. See the [changelog](CHANGELOG.md) for shipped features.
 
-Chart builder offers scatter and line charts in file order (first 5,000 complete pairs) and a bar chart of the top 20 group means. Column report includes a paginated PDF with cleaning settings and quality counts. PDF labels use Helvetica and may be shortened or lose non-Latin characters. Use the UTF-8 report CSV for full labels.
+## Contributing
 
-### v0.2
+[Report a bug or suggest an improvement](https://github.com/ohi07/DataLens/issues). For code changes, follow the [testing and contribution guide](CONTRIBUTING.md). Use synthetic examples in public issues and pull requests.
 
-Upload XLSX workbooks and select a worksheet (50 MB expanded archive limit). Cleaning controls apply immediately. Drop incomplete rows or fill numeric gaps with column medians before optionally removing duplicates. Entirely missing columns have no median. Reset to Keep and uncheck duplicate removal to restore the original view. Export current CSV includes every retained row. Treat all CSV exports as untrusted when opening in spreadsheet software.
+## License
 
-IQR flags highlight numeric values below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR. Inspect flagged rows before deciding whether they are errors. Flags never remove data.
-
-## Streamlit hosting
-
-For Streamlit Community Cloud, select ohi07/DataLens, branch main, entry point app.py and Python 3.11. Check the sample metrics and try a small test workbook before sharing. Uploaded data is processed on the host. Keep confidential datasets on a local installation. The Streamlit server runs separately from the static Vercel app.
+[MIT](LICENSE) · Abdur Rahman Ohi
