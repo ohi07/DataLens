@@ -73,3 +73,17 @@ export function cluster(pairs,k) {
   }
   return labels
 }
+
+export function histogram(values) {
+  const min=values.reduce((m,v)=>Math.min(m,v),Infinity)
+  const max=values.reduce((m,v)=>Math.max(m,v),-Infinity)
+  if(min===max) return [[String(min),values.length]]
+  const n=Math.min(8,Math.ceil(Math.sqrt(values.length)))
+  const width=(max-min)/n
+  const bars=Array.from({length:n},(_,i)=>{
+    const edge=j=>Number((min+j*width).toPrecision(5))
+    return ['['+edge(i)+', '+edge(i+1)+(i===n-1?']':')'),0]
+  })
+  for(const v of values) bars[Math.min(n-1,Math.floor((v-min)/width))][1]++
+  return bars
+}

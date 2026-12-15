@@ -1,4 +1,6 @@
-# DataLens v0.7
+# DataLens v0.8
+
+**[Open DataLens live](https://datalens-opal.vercel.app)** · Explore CSV and Excel files directly in your browser.
 
 [Deploy the browser app on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fohi07%2FDataLens)
 
@@ -6,12 +8,15 @@
 
 Run `npm ci` and `npm run dev` at the repository root using Node 22.12+ or Node 24. For Vercel import ohi07/DataLens on main, leave the root at ./ and use the included vercel.json. Build with `npm run build` and serve dist. No API keys, database, or upload endpoints are needed.
 
+- **0.8** Choose a worksheet in an XLSX workbook, inspect numeric histograms and a Pearson correlation heatmap, then select **Print / Save PDF** and choose Save as PDF. Reports reflect the current filters and exclude raw preview rows. Heatmaps use the first eight numeric columns and first 5,000 filtered rows. Blank cells and constant fields may leave a correlation undefined.
 - **0.4** Light and dark themes, search, exact column matching, incomplete row filtering, duplicate removal, and CSV export. Export adds a protective apostrophe to formula-like fields, including negative numbers.
 - **0.5** Frequency bars, missingness, quartiles, means, medians, and IQR warnings for filtered rows.
 - **0.6** Ordinary least squares with one predictor, Pearson correlation and standardized k-means with 2–4 clusters. Uses the first 5,000 complete numeric pairs after filtering. Cluster counts follow teal, orange, purple and pink. R² describes the displayed sample only. Results are exploratory and sensitive to row ordering and outliers.
-- **0.7** Static Vite build with Papa Parse and Canvas. The browser reads UTF-8 CSVs locally. Reloading clears your session. Comma, tab, pipe and semicolon delimiters are detected automatically. Use unique headers. Limits are 20 MiB, 200 columns and one million cells. Parsing runs on the main thread and large files may briefly freeze the tab. Use the Python app for Excel, median imputation, custom Plotly charts and PDF reports.
+- **0.7** Static Vite build with Papa Parse and Canvas. The browser reads UTF-8 CSVs locally. Reloading clears your session. Comma, tab, pipe and semicolon delimiters are detected automatically. Use unique headers. Limits are 20 MiB, 200 columns and one million cells. Parsing runs on the main thread and large files may briefly freeze the tab. Use trusted XLSX files only. Compressed workbooks may expand significantly in memory. Formula values depend on cached results. Use the Python app for median imputation, custom Plotly charts and direct PDF downloads.
 
-Run `npm test` for data tests. For optional end-to-end tests run `npm run build`, `python -m pip install playwright`, `python -m playwright install chromium`, then `python smoke.py`.
+For a portable single-file build run `npm run standalone` and open `dist/index.html`. Use the default build for Git deployments.
+
+Run `npm test` for data tests. For optional end-to-end tests run `npm run build`, `python -m pip install playwright openpyxl`, `python -m playwright install chromium`, then `python smoke.py`.
 
 ## Python edition
 

@@ -2,18 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DataLens · Explore CSVs locally</title>
+<title>DataLens · Explore CSV and Excel locally</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><b><span>◒</span> DataLens</b><div><button id="theme">Dark mode</button> <label class="primary">Open CSV<input id="file" type="file" accept=".csv,.tsv" hidden></label></div></header>
+<header><b><span>◒</span> DataLens</b><div><button id="theme">Dark mode</button> <label class="primary">Open CSV / XLSX<input id="file" type="file" accept=".csv,.tsv,.xlsx" hidden></label></div></header>
 <main>
 <small>WORKSPACE &nbsp; / &nbsp; LOCAL ANALYSIS</small>
 <h1 id="title"></h1>
-<div class="row">Files stay in this browser · UTF-8, up to 20 MB <button id="reset">Load demo</button></div>
+<div class="row">Files stay in this browser · Up to 20 MB <select id="sheet" aria-label="Worksheet" hidden></select><button id="print">Print / Save PDF</button><button id="reset">Load demo</button></div>
 <p role="alert" id="error"></p>
 <section id="metrics"></section>
-<article class="row">
+<article class="row" id="filters">
 <input id="search" type="search" placeholder="Search all columns" aria-label="Search all columns">
 <select id="column" aria-label="Filter column"></select>
 <input id="match" placeholder="Exact value" aria-label="Exact value">
@@ -26,14 +26,15 @@
 <article><div class="row"><h2>Distribution</h2><select id="field" aria-label="Distribution"></select></div><div id="bars"></div></article>
 <article><h2>Findings</h2><div id="findings"></div></article>
 </div>
+<article><h2>Correlation heatmap</h2><div class="scroll" id="heat"></div></article>
 <article><div class="row"><h2>Relationships</h2>
 <label>X <select id="x"></select></label><label>Y <select id="y"></select></label>
 <label>Clusters <select id="k"><option>2</option><option>3</option><option>4</option></select></label></div>
 <p id="model"></p><canvas id="plot" height="260" width="900" aria-label="Scatter plot with regression line and cluster colors"></canvas></article>
 <article><h2>Column report</h2><div class="scroll"><table id="profile"></table></div></article>
-<article><div class="row"><h2>Rows · first 100</h2><button id="export">Export filtered CSV</button></div><div class="scroll"><table id="rows"></table></div></article>
+<article id="preview"><div class="row"><h2>Rows · first 100</h2><button id="export">Export filtered CSV</button></div><div class="scroll"><table id="rows"></table></div></article>
 </div>
-<footer>DataLens 0.7 &nbsp; · &nbsp; MIT &nbsp; · &nbsp; <a href="https://github.com/ohi07/DataLens">Source code</a></footer>
+<footer>DataLens 0.8 &nbsp; · &nbsp; MIT &nbsp; · &nbsp; <a href="https://github.com/ohi07/DataLens">Source code</a></footer>
 </main>
 <script type="module" src="./main.js"></script>
 </body></html>

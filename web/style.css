@@ -28,3 +28,25 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
 th{position:sticky;top:0;background:var(--bg)}
 footer{padding:24px 0}
 @media(max-width:740px){.grid{display:block}#metrics{grid-template-columns:1fr 1fr;gap:6px}article{padding:12px}header b{font-size:19px}header{gap:4px}.row label{max-width:100%}}
+body{background:radial-gradient(ellipse at top left,#0aaf9614,transparent 55vw),var(--bg)}
+#metrics article{border-top:3px solid var(--accent);font-weight:500}
+article{box-shadow:0 4px 14px #003e4d06}
+#heat td{text-align:center;font-variant-numeric:tabular-nums}
+#heat th:first-child{left:0;z-index:1}
+#bars div{grid-template-columns:36% 1fr auto}
+#bars span{white-space:normal;overflow-wrap:anywhere}
+#filters input[type=search]{flex:1;min-width:130px}
+#findings p{padding-left:12px;border-left:3px solid var(--line)}
+@media(max-width:490px){header>div{display:flex;width:100%;justify-content:space-between}}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body,body.dark{--ink:black;--sub:#234;--paper:white;--line:#ddd;--bg:white;color-scheme:light;background:white;font-size:11px;print-color-adjust:exact}
+  header>div,button,#filters,#preview,footer,small,main>.row{display:none}
+  header,main{padding:0;max-width:none}
+  article{break-inside:avoid;padding:10px;box-shadow:none}
+  h1{font-size:20px}
+  .scroll{overflow:visible;max-height:none}
+  table{white-space:normal;table-layout:fixed;overflow-wrap:anywhere}
+  td,th{font-size:10px;padding:4px;position:static}
+  canvas{max-width:75%}
+}

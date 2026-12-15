@@ -1,6 +1,7 @@
+import readExcel, {readSheetNames} from 'read-excel-file'
 import Papa from 'papaparse'
 import demo from '../demo.csv?raw'
-import {parse,valid,profile,fit,cluster} from './stats.js'
+import {parse,valid,profile,fit,cluster,histogram} from './stats.js'
 
 const $=id=>document.getElementById(id)
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:3}):'—'
@@ -25,8 +26,9 @@ function clear() {
   $('search').value=$('match').value=''
   $('complete').checked=$('unique').checked=false
 }
-function load(text,title) {
+function load(text,title,excel=false) {
   const parsed=parse(text)
+  if(!excel) { workbook=null; $("sheet").hidden=true }
   names=parsed.names
   data=parsed.data
   $('title').textContent=title
@@ -63,7 +65,7 @@ function render() {
     card.append(el('strong',fmt(n)))
     $('metrics').append(card)
   }
-  $('results').hidden=!rows.length
+  $('print').disabled=$('results').hidden=!rows.length
   $('clear').textContent=rows.length?'Clear':'No rows · clear filters'
   if(!rows.length) return
   const worst=stats.reduce((a,b)=>a.missing>=b.missing?a:b)
@@ -77,6 +79,7 @@ function render() {
   table('profile',['Column','Distinct','Missing','Minimum','Median','Mean','Maximum','IQR flags'],
     stats.map((s,i)=>[names[i],...[s.distinct,s.missing,s.min,s.median,s.avg,s.max,s.flags].map(fmt)]))
   table('rows',names,rows.slice(0,100))
+  heatmap()
   distribution()
   model()
 }
@@ -86,15 +89,41 @@ function distribution() {
     const v=r[$('field').value]
     if(v.trim()) counts.set(v,(counts.get(v)||0)+1)
   }
-  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,8)
-  $('bars').replaceChildren(el('p',top.length?'Most frequent values · count':'No populated values'))
+  const numeric=stats[$('field').value].avg!==undefined
+  const top=numeric?histogram(rows.map(r=>r[$('field').value]).filter(valid).map(Number)):[...counts].sort((a,b)=>b[1]-a[1]).slice(0,8)
+  $('bars').replaceChildren(el('p',numeric?'Histogram · rows per interval':top.length?'Most frequent values · count':'No populated values'))
   for(const [label,n] of top) {
     const line=el('div',''), bar=el('progress','')
-    bar.max=top[0][1]
+    bar.max=Math.max(...top.map(t=>t[1]))
     bar.value=n
     line.append(el('span',label),bar,el('b',fmt(n)))
     $('bars').append(line)
   }
+}
+function heatmap() {
+  const cols=names.map((_,i)=>i).filter(i=>stats[i].avg!==undefined).slice(0,8)
+  const heat=$('heat')
+  heat.replaceChildren(el('p',cols.length<2?'Choose data with at least two numeric fields.':
+    'Pearson r · first 8 numeric fields and 5,000 visible rows · teal positive, orange negative'))
+  if(cols.length<2) return
+  const grid=el('table',''), header=el('tr','')
+  header.append(el('th',''),...cols.map(i=>el('th',names[i])))
+  grid.append(header)
+  const sample=rows.slice(0,5000)
+  for(const i of cols) {
+    const line=el('tr','')
+    line.append(el('th',names[i]))
+    for(const j of cols) {
+      const pairs=sample.filter(row=>valid(row[i])&&valid(row[j])).map(row=>[+row[i],+row[j]])
+      const r=fit(pairs)?.r
+      const cell=el('td',Number.isFinite(r)?r.toFixed(2):'—')
+      cell.title=names[i]+' × '+names[j]+' · '+pairs.length+' complete pairs'
+      if(Number.isFinite(r)) cell.style.backgroundColor='rgba('+(r<0?'244,133,55':'14,175,155')+','+Math.abs(r)*.55+')'
+      line.append(cell)
+    }
+    grid.append(line)
+  }
+  heat.append(grid)
 }
 function model() {
   const x=$('x').value,y=$('y').value,k=+$('k').value
@@ -135,11 +164,42 @@ function model() {
     ctx.fill()
   })
 }
+let workbook=null
+async function openSheet(file,index) {
+  const grid=await readExcel(file,{sheet:index+1,trim:false})
+  const csv=Papa.unparse(grid.map(row=>row.map(v=>v instanceof Date?v.toISOString():v??'')))
+  load(csv,file.name+' · '+$('sheet').options[index].text,true)
+}
+$('sheet').onchange=async()=>{
+  try {
+    await openSheet(workbook,$('sheet').selectedIndex)
+    $('sheet').dataset.index=$('sheet').selectedIndex
+  } catch(err) {
+    $('sheet').selectedIndex=Number($('sheet').dataset.index)
+    $('error').textContent='Sheet not loaded. '+err.message
+  }
+}
+$('print').onclick=()=>window.print()
 $('file').onchange=async e=>{
   const file=e.target.files[0]
   if(!file) return
   try {
     if(file.size>20*1024**2) throw Error('Choose a CSV up to 20 MB.')
+    if(file.name.toLowerCase().endsWith('.xlsx')) {
+      const sheets=await readSheetNames(file)
+      const previous=Array.from($('sheet').options)
+      $('sheet').replaceChildren(...sheets.map((s,i)=>new Option(s,i)))
+      for(let i=0;i<sheets.length;i++) {
+        try { await openSheet(file,i) } catch { continue }
+        workbook=file
+        $('sheet').selectedIndex=i
+        $('sheet').dataset.index=i
+        $('sheet').hidden=false
+        return
+      }
+      $('sheet').replaceChildren(...previous)
+      throw Error('No readable sheet with unique headers and data.')
+    }
     load(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()),file.name)
   } catch(err) { $('error').textContent='File not loaded. '+err.message }
   e.target.value=''

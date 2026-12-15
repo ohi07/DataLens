@@ -25,3 +25,9 @@ test('constant columns and sparse input',()=>{
 test('scaled k-means',()=>{
   assert.deepEqual(cluster([[1,100],[2,101],[9,800],[10,810]],2),[0,0,1,1])
 })
+
+import {histogram} from './stats.js'
+test('histogram includes the maximum once and handles constants',()=>{
+  assert.deepEqual(histogram([0,1,2,3]).map(b=>b[1]),[2,2])
+  assert.deepEqual(histogram([2,2]),[['2',2]])
+})

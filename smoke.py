@@ -1,4 +1,6 @@
 """Optional browser test. Build first and install Playwright with Chromium."""
+from io import BytesIO
+from openpyxl import Workbook
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -34,6 +36,22 @@ with sync_playwright() as pw:
         assert "3,6" in result.value.path().read_text()
         upload(b'x,x\n1,2')
         page.wait_for_selector("#error:not(:empty)")
+        book = Workbook()
+        for name in ["Sales", "Revenue"]:
+            sheet = book.create_sheet(name)
+            sheet.append(["City", "X", "Y"])
+            for i in range(1, 6):
+                sheet.append(["Dhaka", i, i*2])
+        buffer = BytesIO()
+        book.save(buffer)
+        page.set_input_files("#file", {"name":"sample.xlsx", "mimeType":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "buffer":buffer.getvalue()})
+        page.wait_for_selector("#sheet")
+        page.select_option("#sheet", label="Revenue")
+        page.wait_for_selector("#title:has-text('Revenue')")
+        page.select_option("#field", label="X")
+        assert "Histogram" in page.inner_text("#bars")
+        assert page.locator("#heat td").count() == 4
+        assert page.pdf(prefer_css_page_size=True).startswith(b"%PDF")
         assert not errors and not requests, (errors, requests)
         print(width, "passed")
     browser.close()
