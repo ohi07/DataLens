@@ -24,3 +24,40 @@ def profile(frame):
     if not numbers.empty:
         result = result.join(numbers.describe().T[["min", "mean", "50%", "max"]])
     return result.rename_axis("Column")
+
+
+def workbook(data):
+    from zipfile import ZipFile
+
+    with ZipFile(BytesIO(data)) as archive:
+        if sum(item.file_size for item in archive.infolist()) > 50 * 1024**2:
+            raise ValueError("Workbook exceeds 50 MB uncompressed.")
+    return pd.ExcelFile(BytesIO(data), engine="openpyxl")
+
+
+def read_sheet(book, sheet):
+    frame = book.parse(sheet, keep_default_na=False, na_values=[""])
+    if frame.empty:
+        raise ValueError("Choose a sheet containing headers and data.")
+    frame.columns = frame.columns.astype(str)
+    if frame.columns.has_duplicates:
+        raise ValueError("Please give each Excel column a unique name.")
+    return frame
+
+
+def clean(frame, missing, deduplicate):
+    result = frame.copy()
+    if missing == "Drop incomplete rows":
+        result = result.dropna()
+    elif missing == "Fill numeric medians":
+        for name, col in result.select_dtypes(include="number").items():
+            if col.notna().any():
+                result[name] = col.fillna(col.median())
+    return result.drop_duplicates() if deduplicate else result
+
+
+def outliers(frame):
+    values = frame.select_dtypes(include="number")
+    low, high = values.quantile(.25), values.quantile(.75)
+    spread = 1.5 * (high - low)
+    return values.lt(low - spread) | values.gt(high + spread)

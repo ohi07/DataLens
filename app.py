@@ -3,15 +3,26 @@ from pathlib import Path
 import plotly.express as px
 import streamlit as st
 
-from analysis import parse, profile
+from analysis import parse, profile, workbook, read_sheet, clean, outliers
 
 st.set_page_config(page_title="DataLens", layout="wide")
 st.sidebar.title("Data source")
-upload = st.sidebar.file_uploader("Choose a CSV · 20 MB max", type="csv")
+upload = st.sidebar.file_uploader("CSV or Excel · 20 MB max", type=["csv", "xlsx"])
 st.title("DataLens")
 if upload is None:
-    st.caption("DEMO  /  Retail sales in Bangladesh · Upload a CSV to replace this sample.")
+    st.caption("DEMO  /  Retail sales in Bangladesh · Upload a file to replace this sample.")
     df = parse(Path(__file__).with_name("demo.csv").read_bytes())
+elif upload.name.lower().endswith(".xlsx"):
+    try:
+        with workbook(upload.getvalue()) as book:
+            sheet = st.sidebar.selectbox("Worksheet", book.sheet_names)
+            df = read_sheet(book, sheet)
+    except ValueError as error:
+        st.error(str(error))
+        st.stop()
+    except Exception:
+        st.error("Cannot read this workbook. Choose a valid, unencrypted XLSX.")
+        st.stop()
 else:
     options = {"Comma": ",", "Semicolon": ";", "Tab": "\t", "Pipe": "|"}
     sep = st.sidebar.selectbox("Delimiter", list(options))
@@ -25,7 +36,20 @@ else:
     if len(df.columns) == 1:
         st.info("Only one column detected. Check the delimiter if you expected more.")
 
+st.sidebar.subheader("Clean data")
+missing = st.sidebar.selectbox("Missing values", ["Keep", "Drop incomplete rows", "Fill numeric medians"])
+dedup = st.sidebar.checkbox("Remove repeated rows")
+original = len(df)
+df = clean(df, missing, dedup)
+st.sidebar.caption(f"{len(df):,} of {original:,} rows retained · Changes apply to all tabs.")
+if df.empty:
+    st.warning("Cleaning removed every row. Change the missing value setting.")
+    st.stop()
+st.sidebar.download_button("Export current CSV", df.to_csv(index=False).encode("utf-8-sig"),
+                           "datalens.csv", "text/csv")
+flags = outliers(df)
 report = profile(df)
+report["IQR flags"] = flags.sum()
 duplicates = df.duplicated()
 metrics = st.columns(4)
 for box, label, value in zip(metrics, ["Rows", "Columns", "Empty cells", "Repeated rows"],
@@ -65,7 +89,10 @@ with quality:
     st.download_button("Download column report", report.to_csv().encode("utf-8-sig"),
                        "column_report.csv", "text/csv")
 with preview:
-    mode = st.radio("Show", ["All", "With missing values", "Repeated copies"], horizontal=True)
-    rows = df if mode == "All" else df[duplicates if mode == "Repeated copies" else df.isna().any(axis=1)]
+    mode = st.radio("Show", ["All", "With missing values", "Repeated copies", "Potential outliers"], horizontal=True)
+    masks = {"Repeated copies": duplicates, "With missing values": df.isna().any(axis=1),
+             "Potential outliers": flags.any(axis=1)}
+    rows = df if mode == "All" else df[masks[mode]]
+    st.caption("Potential outliers fall beyond 1.5 × IQR from either quartile in any numeric column.")
     st.caption(f"{len(rows):,} matching rows · preview limited to 500")
     st.dataframe(rows.head(500))

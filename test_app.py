@@ -26,7 +26,29 @@ class DataLensTests(unittest.TestCase):
         app = AppTest.from_file("app.py", default_timeout=20).run()
         self.assertFalse(app.exception)
         self.assertEqual([m.value for m in app.metric], ["10", "4", "1", "1"])
-        app.selectbox[0].select("Units").run()
+        next(x for x in app.selectbox if x.label == "Distribution").select("Units").run()
         app.radio[0].set_value("Repeated copies").run()
         self.assertFalse(app.exception)
         self.assertEqual(len(app.dataframe[-1].value), 1)
+
+    def test_clean(self):
+        from analysis import clean, outliers
+        frame = parse(b"x,y\n1,a\n1,a\n2,b\n2,c\n99,d\n,e")
+        self.assertEqual(outliers(frame).sum().iloc[0], 1)
+        self.assertEqual(len(clean(frame, "Drop incomplete rows", True)), 4)
+        self.assertEqual(clean(frame, "Fill numeric medians", False).iloc[-1, 0], 2)
+        self.assertEqual(frame.isna().sum().sum(), 1)
+        self.assertFalse(outliers(frame[["y"]]).any(axis=1).any())
+
+    def test_excel(self):
+        from analysis import workbook, read_sheet
+        import pandas as pd
+        from io import BytesIO
+        data = BytesIO()
+        with pd.ExcelWriter(data, engine="openpyxl") as writer:
+            pd.DataFrame().to_excel(writer, sheet_name="Empty")
+            pd.DataFrame({"city": ["Dhaka"]}).to_excel(writer, sheet_name="Data", index=False)
+        with workbook(data.getvalue()) as book:
+            self.assertEqual(read_sheet(book, "Data").iloc[0, 0], "Dhaka")
+            with self.assertRaises(ValueError):
+                read_sheet(book, "Empty")
