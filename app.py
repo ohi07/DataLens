@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from visuals import chart, pdf_report
+
 import plotly.express as px
 import streamlit as st
 
@@ -59,7 +61,7 @@ worst = report["Missing %"].idxmax()
 if report.loc[worst, "Missing"] > 0:
     st.write("Highest missing share", worst, f'{report.loc[worst, "Missing %"]:.2f}%')
 
-explore, quality, preview = st.tabs(["Explore", "Column report", "Rows"])
+explore, builder, quality, preview = st.tabs(["Explore", "Chart builder", "Column report", "Rows"])
 numeric = df.select_dtypes(include="number").columns.tolist()
 with explore:
     field = st.selectbox("Distribution", df.columns.tolist())
@@ -84,7 +86,23 @@ with explore:
             st.plotly_chart(px.imshow(corr, zmin=-1, zmax=1, text_auto=".2f",
                                       color_continuous_scale="RdBu_r"))
             st.caption("Blank cells indicate undefined correlations. Each pair uses complete observations.")
+with builder:
+    if not numeric:
+        st.info("Choose data with at least one numeric column to build charts.")
+    else:
+        left, middle, right = st.columns(3)
+        kind = left.selectbox("Chart", ["Mean by group", "Scatter", "Line"])
+        x = middle.selectbox("X axis", df.columns.tolist())
+        y = right.selectbox("Y axis", numeric, index=len(numeric)-1)
+        custom = chart(df, kind, x, y)
+        if custom is None:
+            st.info("No complete pairs for these columns.")
+        else:
+            st.plotly_chart(custom, key="custom")
 with quality:
+    st.download_button("Download PDF summary",
+                       pdf_report(report, len(df), duplicates.sum(), missing, dedup),
+                       "datalens.pdf", "application/pdf")
     st.dataframe(report)
     st.download_button("Download column report", report.to_csv().encode("utf-8-sig"),
                        "column_report.csv", "text/csv")

@@ -52,3 +52,29 @@ class DataLensTests(unittest.TestCase):
             self.assertEqual(read_sheet(book, "Data").iloc[0, 0], "Dhaka")
             with self.assertRaises(ValueError):
                 read_sheet(book, "Empty")
+
+    def test_chart(self):
+        from visuals import chart
+        df = parse(b"x,y\na,1\na,3\nb,6")
+        fig = chart(df, "Mean by group", "x", "y")
+        self.assertEqual(list(fig.data[0].y), [6, 2])
+        for kind in ["Line", "Scatter"]:
+            self.assertEqual(len(chart(df, kind, "y", "y").data[0].x), 3)
+        self.assertIsNone(chart(df.iloc[:0], "Scatter", "x", "y"))
+
+    def test_pdf(self):
+        import pandas as pd
+        from visuals import pdf_report
+        frame = pd.DataFrame([{str(i): i for i in range(31)}])
+        report = profile(frame)
+        report["IQR flags"] = 0
+        data = pdf_report(report, 1, 0, "Keep", False)
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertIn(b"/Count 2", data)
+
+    def test_dashboard_cleaning(self):
+        app = AppTest.from_file("app.py", default_timeout=20).run()
+        app.sidebar.checkbox[0].check().run()
+        app.sidebar.selectbox[0].select("Drop incomplete rows").run()
+        self.assertFalse(app.exception)
+        self.assertEqual([m.value for m in app.metric], ["8", "4", "0", "0"])
