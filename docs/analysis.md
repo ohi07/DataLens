@@ -12,7 +12,7 @@ The browser accepts up to 20 MiB per file, 200 columns and one million data cell
 
 Search looks across columns and ignores letter case. Exact value matching uses the selected column and respects case. Hiding incomplete rows removes records with any blank field. Removing duplicates keeps the first occurrence of each complete row pattern, including any blank fields.
 
-The browser previews the first 100 matching rows. CSV export includes every matching row. Reloading the page clears the session. Use **Load demo** to replace the current file with the sample.
+The browser previews the first 100 matching rows. CSV export includes every matching row. Reloading the page clears the session. Use **Load demo data** to replace the current file with the sample.
 
 ## Distribution and outliers
 

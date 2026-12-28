@@ -5,7 +5,7 @@
 
 Explore CSV and Excel files in your browser. Find missing values, check for duplicates, and see how the numbers change when you filter the data. Your spreadsheet stays on your device in the browser edition.
 
-**[Open the live demo](https://datalens-opal.vercel.app)** · [Sample CSV](demo.csv) · [Local setup](#getting-started) · [Analysis guide](docs/analysis.md)
+**[Open the live demo](https://datalens-opal.vercel.app)** · [Sample CSV](demo.csv) · [Local setup](#getting-started) · [Analysis guide](docs/analysis.md) · [Privacy review](docs/compliance.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
@@ -18,7 +18,7 @@ The demo opens with [fictional retail sales from Bangladesh](demo.csv). No accou
 
 1. Select **Remove duplicates**. The row count drops from 10 to 9.
 2. Select **Hide incomplete**. Eight rows remain, all with recorded sales.
-3. Choose **Units** under **Distribution** to see a histogram. Select **Clear** to bring back all 10 rows.
+3. Choose **Units** under **Distribution** to see a histogram. Select **Clear filters** to bring back all 10 rows.
 4. Use **Export filtered CSV** to save the visible dataset or **Print / Save PDF** to share a summary without the row preview.
 
 ## What can you learn from a spreadsheet?

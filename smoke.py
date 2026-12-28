@@ -22,6 +22,32 @@ with sync_playwright() as pw:
         page.on("request", lambda req: requests.append(req.url))
         assert "1 repeated copy" in page.inner_text("#findings")
         assert "1 numeric value falls" in page.inner_text("#findings")
+        with page.expect_file_chooser() as chooser:
+            page.focus("#open")
+            page.keyboard.press("Enter")
+        chooser.value.set_files([])
+        for route in ("privacy", "terms", "cookies", "refunds"):
+            page.click(f'nav a[href="#/{route}"]')
+            page.wait_for_selector("#policy h1:focus")
+            assert page.is_hidden("#workspace")
+            page.click('#policy a[href="#/"]')
+            page.wait_for_selector("#workspace")
+        assert not page.context.cookies()
+        assert page.evaluate("!localStorage.length && !sessionStorage.length")
+        page.fill("#match", "Dhaka")
+        page.press("#match", "Enter")
+        assert page.inner_text("#metrics strong") == "3"
+        page.click("#clear")
+        with page.expect_download() as filtered:
+            page.evaluate("""() => {
+                const search=document.querySelector('#search')
+                search.value='Sylhet'
+                search.dispatchEvent(new Event('input'))
+                document.querySelector('#export').click()
+            }""")
+        csv = filtered.value.path().read_text()
+        assert 'Dhaka' not in csv and csv.count('Sylhet') == 2
+        page.click("#clear")
         page.check("#unique")
         page.wait_for_selector("#metrics strong:text-is('9')")
         page.click("#theme")
