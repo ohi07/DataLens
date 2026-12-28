@@ -1,3 +1,4 @@
+import {initPolicies} from './policies.js'
 import readExcel, {readSheetNames} from 'read-excel-file'
 import Papa from 'papaparse'
 import demo from '../demo.csv?raw'
@@ -28,10 +29,11 @@ function clear() {
 }
 function load(text,title,excel=false) {
   const parsed=parse(text)
-  if(!excel) { workbook=null; $("sheet").hidden=true }
+  if(!excel) { workbook=null; $("sheet").hidden=true; $("sheet").replaceChildren() }
   names=parsed.names
   data=parsed.data
   $('title').textContent=title
+  $('points').open=false
   $('error').textContent=''
   clear()
   const all=names.map((_,i)=>i)
@@ -42,6 +44,8 @@ function load(text,title,excel=false) {
   render()
 }
 function render() {
+  clearTimeout(timer)
+  $('export').disabled=true
   const query=$('search').value.toLowerCase(), match=$('match').value
   const seen=new Set()
   let duplicates=0
@@ -66,7 +70,9 @@ function render() {
     $('metrics').append(card)
   }
   $('print').disabled=$('results').hidden=!rows.length
-  $('clear').textContent=rows.length?'Clear':'No rows · clear filters'
+  $('status').textContent=rows.length?fmt(rows.length)+' matching rows':'No rows match. Clear filters to restore the data.'
+  $('status').classList.toggle('sr-only',Boolean(rows.length))
+  $('export').disabled=!rows.length
   if(!rows.length) return
   const worst=stats.reduce((a,b)=>a.missing>=b.missing?a:b)
   const flags=stats.reduce((n,s)=>n+(s.flags||0),0)
@@ -94,6 +100,8 @@ function distribution() {
   $('bars').replaceChildren(el('p',numeric?'Histogram · rows per interval':top.length?'Most frequent values · count':'No populated values'))
   for(const [label,n] of top) {
     const line=el('div',''), bar=el('progress','')
+    bar.setAttribute('aria-label',label+' count')
+    bar.setAttribute('aria-valuetext',fmt(n)+' rows')
     bar.max=Math.max(...top.map(t=>t[1]))
     bar.value=n
     line.append(el('span',label),bar,el('b',fmt(n)))
@@ -107,7 +115,8 @@ function heatmap() {
     'Pearson r · first 8 numeric fields and 5,000 visible rows · teal positive, orange negative'))
   if(cols.length<2) return
   const grid=el('table',''), header=el('tr','')
-  header.append(el('th',''),...cols.map(i=>el('th',names[i])))
+  grid.setAttribute('aria-label','Pearson correlations')
+  header.append(el('th','Field'),...cols.map(i=>el('th',names[i])))
   grid.append(header)
   const sample=rows.slice(0,5000)
   for(const i of cols) {
@@ -118,7 +127,7 @@ function heatmap() {
       const r=fit(pairs)?.r
       const cell=el('td',Number.isFinite(r)?r.toFixed(2):'—')
       cell.title=names[i]+' × '+names[j]+' · '+pairs.length+' complete pairs'
-      if(Number.isFinite(r)) cell.style.backgroundColor='rgba('+(r<0?'244,133,55':'14,175,155')+','+Math.abs(r)*.55+')'
+      if(Number.isFinite(r)) cell.style.backgroundColor='rgba('+(r<0?'244,133,55':'14,175,155')+','+Math.abs(r)*.32+')'
       line.append(cell)
     }
     grid.append(line)
@@ -128,7 +137,9 @@ function heatmap() {
 function model() {
   const x=$('x').value,y=$('y').value,k=+$('k').value
   const canvas=$('plot')
-  canvas.hidden=true
+  $('points').hidden=canvas.hidden=true
+  $('pairs').replaceChildren()
+  $('points').ontoggle=null
   const pairs=rows.filter(r=>x!==y && valid(r[x]) && valid(r[y])).slice(0,5000).map(r=>[+r[x],+r[y]])
   const fitLine=fit(pairs)
   if(!fitLine) {
@@ -139,9 +150,14 @@ function model() {
   const labels=cluster(pairs,k)
   const sizes=labels?Array.from({length:k},(_,i)=>labels.filter(l=>l===i).length).join(' / '):'too few distinct pairs'
   $('model').textContent='Y = '+fmt(slope)+' × X '+(intercept<0?'− ':'+ ')+fmt(Math.abs(intercept))+
-    ' · Pearson r = '+fmt(r)+' · In-sample R² = '+fmt(r*r)+' · Cluster sizes: '+sizes+
+    ' · Pearson r = '+fmt(r)+' · In-sample R² = '+fmt(r*r)+' · Cluster sizes (circle, square, triangle, diamond in order): '+sizes+
     ' · '+fmt(pairs.length)+' complete pairs (first 5,000 max)'
-  canvas.hidden=false
+  $('points').hidden=canvas.hidden=false
+  if($('points').open) showPairs()
+  $('points').ontoggle=()=>{if($('points').open) showPairs()}
+  function showPairs() {
+    table('pairs',[names[x],names[y],'Cluster'],pairs.map(([u,v],i)=>[u,v,labels?labels[i]+1:'Unavailable']))
+  }
   const ctx=canvas.getContext('2d')
   const xs=pairs.map(p=>p[0]),ys=pairs.map(p=>p[1])
   const a=Math.min(...xs), b=Math.max(...xs), c=Math.min(...ys), d=Math.max(...ys)
@@ -158,9 +174,19 @@ function model() {
   ctx.lineTo(X(b),Y(slope*b+intercept))
   ctx.stroke()
   pairs.forEach(([u,v],i)=>{
-    ctx.fillStyle=['#0da490','#ec8851','#8674ef','#d45791'][labels?.[i]??0]
+    const group=labels?.[i]??0
+    const dark=document.body.classList.contains('dark')
+    ctx.fillStyle=(dark?['#56e0c9','#ffb271','#b8adff','#ff9bc4']:['#00695f','#a54a00','#5941b5','#a82060'])[group]
     ctx.beginPath()
-    ctx.arc(X(u),Y(v),5,0,2*Math.PI)
+    const px=X(u),py=Y(v)
+    if(group===0) ctx.arc(px,py,5,0,2*Math.PI)
+    else if(group===1) ctx.rect(px-5,py-5,10,10)
+    else {
+      ctx.moveTo(px,py-7)
+      ctx.lineTo(px+6,py+(group===2?5:0))
+      if(group===3) ctx.lineTo(px,py+7)
+      ctx.lineTo(px-6,py+(group===2?5:0))
+    }
     ctx.fill()
   })
 }
@@ -171,18 +197,26 @@ async function openSheet(file,index) {
   load(csv,file.name+' · '+$('sheet').options[index].text,true)
 }
 $('sheet').onchange=async()=>{
+  busy(true)
   try {
     await openSheet(workbook,$('sheet').selectedIndex)
     $('sheet').dataset.index=$('sheet').selectedIndex
-  } catch(err) {
+  } catch {
     $('sheet').selectedIndex=Number($('sheet').dataset.index)
-    $('error').textContent='Sheet not loaded. '+err.message
-  }
+    $('error').textContent='Sheet not loaded. Check the headers and size. The previous data is still displayed.'
+  } finally { busy(false) }
 }
-$('print').onclick=()=>window.print()
+$('print').onclick=()=>{render();if(rows.length) window.print()}
+$('open').onclick=()=>$('file').click()
+$('filters').onsubmit=e=>{e.preventDefault(); render()}
+function busy(active) {
+  for(const id of ['open','sheet','reset']) $(id).disabled=active
+  $('workspace').setAttribute('aria-busy',String(active))
+}
 $('file').onchange=async e=>{
   const file=e.target.files[0]
   if(!file) return
+  busy(true)
   try {
     if(file.size>20*1024**2) throw Error('Choose a CSV up to 20 MB.')
     if(file.name.toLowerCase().endsWith('.xlsx')) {
@@ -201,18 +235,20 @@ $('file').onchange=async e=>{
       throw Error('No readable sheet with unique headers and data.')
     }
     load(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()),file.name)
-  } catch(err) { $('error').textContent='File not loaded. '+err.message }
+  } catch { $('error').textContent='File not loaded. Check the 20 MiB limit, unique headers, UTF-8 CSV or readable XLSX format. Previous data remains displayed.' } finally { busy(false) }
   e.target.value=''
 }
-$('reset').onclick=()=>load(demo,'Retail sales · Bangladesh')
+$('reset').onclick=()=>load(demo,'Demo · Retail sales in Bangladesh')
 $('clear').onclick=()=>{clear();render()}
 $('theme').onclick=()=>{
   $('theme').textContent=document.body.classList.toggle('dark')?'Light mode':'Dark mode'
   model()
 }
 $('export').onclick=()=>{
+  render()
+  if(!rows.length) return
   const link=document.createElement('a')
-  const csv=Papa.unparse([names,...rows],{escapeFormulae:true})
+  const csv=Papa.unparse([names,...rows],{escapeFormulae:/^(?:\s*[=+@-]|[\t\r\n])/})
   link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv'}))
   link.download='datalens-filtered.csv'
   link.click()
@@ -226,3 +262,10 @@ for(const id of ['search','match','column','complete','unique']) $(id).oninput=(
   timer=setTimeout(render,180)
 }
 $('reset').click()
+
+for(const region of document.querySelectorAll('.scroll')) {
+  region.tabIndex=0
+  region.setAttribute('role','region')
+  region.setAttribute('aria-label',region.closest('article').querySelector('h2').textContent+' data')
+}
+initPolicies()

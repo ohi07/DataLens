@@ -78,3 +78,14 @@ class DataLensTests(unittest.TestCase):
         app.sidebar.selectbox[0].select("Drop incomplete rows").run()
         self.assertFalse(app.exception)
         self.assertEqual([m.value for m in app.metric], ["8", "4", "0", "0"])
+
+    def test_export_safety(self):
+        from analysis import export_csv
+        import pandas as pd
+        source = pd.DataFrame({"=field": ["  +1", "@name"], "n": [-2, 3]})
+        result = export_csv(source).decode("utf-8-sig")
+        self.assertIn("'=field,n", result)
+        self.assertIn("'  +1,-2", result)
+        self.assertIn("'@name,3", result)
+        self.assertEqual(source.iloc[0, 0], "  +1")
+        self.assertIn("'=field", export_csv(profile(source), include_index=True).decode("utf-8-sig"))
