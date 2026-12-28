@@ -61,3 +61,22 @@ def outliers(frame):
     low, high = values.quantile(.25), values.quantile(.75)
     spread = 1.5 * (high - low)
     return values.lt(low - spread) | values.gt(high + spread)
+
+
+def export_csv(frame, *, include_index=False):
+    """Escape spreadsheet control prefixes on textual cells and headers only."""
+    def protect(value):
+        if isinstance(value, str) and (
+            value.startswith(("\t", "\r", "\n"))
+            or value.lstrip().startswith(("=", "+", "-", "@"))
+        ):
+            return "'" + value
+        return value
+
+    output = frame.reset_index() if include_index else frame.copy()
+    output.columns = [protect(name) for name in output.columns]
+    for position in range(len(output.columns)):
+        series = output.iloc[:, position]
+        if not pd.api.types.is_numeric_dtype(series):
+            output.isetitem(position, series.map(protect))
+    return output.to_csv(index=False).encode("utf-8-sig")

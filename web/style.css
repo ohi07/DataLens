@@ -18,7 +18,7 @@ article{min-width:0;border:1px solid var(--line);background:var(--paper);border-
 strong{display:block;font-size:29px}
 #metrics article:first-child{background:#075e58;color:white}
 p,footer{color:var(--sub);overflow-wrap:anywhere}
-#error{color:#d85936}
+
 #bars div{display:grid;grid-template-columns:28% 1fr auto;align-items:center;gap:12px;margin:10px 0}
 #bars span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 progress,canvas{width:100%;accent-color:var(--accent)}
@@ -50,3 +50,24 @@ article{box-shadow:0 4px 14px #003e4d06}
   td,th{font-size:10px;padding:4px;position:static}
   canvas{max-width:75%}
 }
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body{--edge:#546773;--accent:#05655c;--danger:#a32216}
+body.dark{--edge:#92aab3;--accent:#63e5cf;--danger:#ffab99}
+#error{color:var(--danger)}
+input,button,select,.primary{border-color:var(--edge)}
+input::placeholder{opacity:1;color:var(--sub)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#filters{background:var(--paper);padding:16px;border-radius:16px}
+#filters label{max-width:100%;min-width:0}
+#filters input:not([type=checkbox]),#filters select{display:block;margin-top:4px}
+footer{padding-inline:4%;max-width:1200px;margin:auto}
+summary{cursor:pointer;padding:10px 0}
+#heat th{z-index:1}
+#heat tr:not(:first-child) th{top:auto}
+@media print{#filters,#points,footer{display:none!important}}
+#picker .primary:hover{background:var(--ink);color:var(--paper)}
+#filters label:has(input[type=checkbox]){display:flex;align-items:center;min-height:32px;gap:4px}
+button:disabled{cursor:default;opacity:.75}
+@media(forced-colors:active){:focus-visible{outline-color:Highlight}}

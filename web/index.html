@@ -6,21 +6,22 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><b><span>◒</span> DataLens</b><div><button id="theme">Dark mode</button> <label class="primary">Open CSV / XLSX<input id="file" type="file" accept=".csv,.tsv,.xlsx" hidden></label></div></header>
+<header><b><span aria-hidden="true">◒</span> DataLens</b><div><button id="theme">Dark mode</button> <span id="picker"><button class="primary" id="open" type="button">Open CSV / XLSX</button><input aria-label="Choose CSV or Excel file" id="file" type="file" accept=".csv,.tsv,.xlsx" hidden></span></div></header>
 <main>
+<div id="workspace">
 <small>WORKSPACE &nbsp; / &nbsp; LOCAL ANALYSIS</small>
-<h1 id="title"></h1>
-<div class="row">Files stay in this browser · Up to 20 MB <select id="sheet" aria-label="Worksheet" hidden></select><button id="print">Print / Save PDF</button><button id="reset">Load demo</button></div>
+<h1 tabindex="-1" id="title"></h1>
+<div class="row">Browser processing · Up to 20 MiB <select id="sheet" aria-label="Worksheet" hidden></select><button id="print">Print / Save PDF</button><button id="reset">Load demo data</button></div>
 <p role="alert" id="error"></p>
-<section id="metrics"></section>
-<article class="row" id="filters">
-<input id="search" type="search" placeholder="Search all columns" aria-label="Search all columns">
-<select id="column" aria-label="Filter column"></select>
-<input id="match" placeholder="Exact value" aria-label="Exact value">
+<div role="status" id="status" class="sr-only"></div><section aria-label="Summary" id="metrics"></section>
+<form class="row" id="filters" autocomplete="off" aria-label="Filter rows">
+<label>Search<input id="search" type="search" placeholder="Search all columns" aria-label="Search all columns"></label>
+<label>Filter column<select id="column"></select></label>
+<label>Exact value<input id="match" placeholder="Exact value" aria-label="Exact value"></label>
 <label><input type="checkbox" id="complete"> Hide incomplete</label>
 <label><input type="checkbox" id="unique"> Remove duplicates</label>
-<button id="clear">Clear</button>
-</article>
+<button type="submit">Apply filters</button><button type="button" id="clear">Clear filters</button>
+</form>
 <div id="results">
 <div class="grid">
 <article><div class="row"><h2>Distribution</h2><select id="field" aria-label="Distribution"></select></div><div id="bars"></div></article>
@@ -30,11 +31,13 @@
 <article><div class="row"><h2>Relationships</h2>
 <label>X <select id="x"></select></label><label>Y <select id="y"></select></label>
 <label>Clusters <select id="k"><option>2</option><option>3</option><option>4</option></select></label></div>
-<p id="model"></p><canvas id="plot" height="260" width="900" aria-label="Scatter plot with regression line and cluster colors"></canvas></article>
-<article><h2>Column report</h2><div class="scroll"><table id="profile"></table></div></article>
-<article id="preview"><div class="row"><h2>Rows · first 100</h2><button id="export">Export filtered CSV</button></div><div class="scroll"><table id="rows"></table></div></article>
+<p id="model"></p><canvas role="img" aria-describedby="model" id="plot" height="260" width="900" aria-label="Scatter plot with regression line and cluster colors"></canvas>
+<details id="points"><summary>Inspect plotted values and cluster numbers</summary>
+<div class="scroll"><table id="pairs" aria-label="Plotted pairs"></table></div></details></article>
+<article><h2>Column report</h2><div class="scroll"><table id="profile" aria-label="Column statistics"></table></div></article>
+<article id="preview"><div class="row"><h2>Rows · first 100</h2><button id="export">Export filtered CSV</button></div><div class="scroll"><table id="rows" aria-label="Preview of filtered rows"></table></div></article>
 </div>
+</div></main>
 <footer>DataLens 0.8 &nbsp; · &nbsp; MIT &nbsp; · &nbsp; <a href="https://github.com/ohi07/DataLens">Source code</a></footer>
-</main>
 <script type="module" src="./main.js"></script>
 </body></html>
